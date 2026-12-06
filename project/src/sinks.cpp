@@ -58,25 +58,18 @@ void DedupSink::operator()(const Detection& d) {
         next_(d);
         return;
     }
-
     const uint64_t now = d.ts.ms;
-
-    for (Record& rec : seen_) {
-        if (rec.rule_id != d.rule || rec.pid != d.pid) {
-            continue;
+    const DedupKey key{d.rule, d.pid};
+    const auto found = first_seen_.find(key);
+    if (found != first_seen_.end() &&
+        now >= found->second &&
+        now - found->second <= window_) {
+        if (dropped_) {
+            ++(*dropped_);
         }
-        if (now >= rec.t0 && now - rec.t0 <= window_) {
-            if (dropped_) {
-                ++(*dropped_);
-            }
-            return;
-        }
-        rec.t0 = now;
-        next_(d);
         return;
     }
-
-    seen_.push_back({d.rule, d.pid, now});
+    first_seen_[key] = now;
     next_(d);
 }
 
