@@ -1,9 +1,10 @@
 #ifndef NANO_EDR_RING_BUFFER_H
 #define NANO_EDR_RING_BUFFER_H
 
-#include <cstddef>
 #include <array>
 #include <utility>
+#include <cstddef>
+#include <iterator>
 
 #include "event.h"
 
@@ -14,15 +15,35 @@ class RingBuffer {
  public:
     class Iterator {
      public:
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+
+        Iterator() = default;
+
         Iterator(const T* p, size_t index, size_t remaining) : p_(p), index_(index), remaining_(remaining) {}
         const T& operator*() const {
             return p_[index_];
         }
+        
+        Iterator operator++(int) {
+            Iterator old = *this;
+            ++(*this);
+            return old;
+        }
+
+        bool operator==(const Iterator& other) const {
+            return remaining_ == other.remaining_;
+        }
+
         Iterator& operator++(){
             index_ = (index_ + 1) % N;
             remaining_--;
             return *this;
         }
+
         bool operator!=(const Iterator& other) const{
             return remaining_ != other.remaining_;
         }
@@ -101,7 +122,7 @@ class RingBuffer {
     std::size_t index_ = 0;
     bool is_full_ = false;
 
-    std::array<T, N> c_;
+    std::array<T, N> c_{};
 };
 
 }
